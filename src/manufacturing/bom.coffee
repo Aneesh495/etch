@@ -5,13 +5,17 @@
 # manufacturing bill of materials in standard CSV, Markdown table, and JSON.
 ###
 
+csvField = (value) ->
+  '"' + String(value).replace(/"/g, '""') + '"'
+
 class BOMExporter
   # Collect grouped BOM entries
   @getEntries: (board) ->
-    groups = new Map() # "value|footprint" -> { value, footprint, designators: [] }
+    groups = new Map()
 
     for comp in board.allComponents()
-      key = "#{comp.value}|#{comp.footprintName}"
+      # Encode the pair without reserving a character in either field.
+      key = JSON.stringify([comp.value, comp.footprintName])
       unless groups.has(key)
         groups.set(key, {
           value: comp.value or '-'
@@ -22,7 +26,7 @@ class BOMExporter
 
     entries = []
     itemNum = 1
-    for [key, data] from groups.entries()
+    for data from groups.values()
       data.designators.sort (a, b) -> a.localeCompare(b, undefined, { numeric: true })
       entries.push({
         item: itemNum++
@@ -41,9 +45,9 @@ class BOMExporter
     entries = @getEntries(board)
 
     for e in entries
-      desStr = "\"#{e.designators}\""
-      valStr = "\"#{e.value}\""
-      pkgStr = "\"#{e.footprint}\""
+      desStr = csvField(e.designators)
+      valStr = csvField(e.value)
+      pkgStr = csvField(e.footprint)
       lines.push "#{e.item},#{e.quantity},#{desStr},#{valStr},#{pkgStr}"
 
     lines.join("\n") + "\n"
