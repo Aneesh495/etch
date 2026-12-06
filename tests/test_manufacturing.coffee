@@ -112,4 +112,21 @@ describe 'Manufacturing Outputs Verification', ->
     assert.ok bom.indexOf('ATmega328P') isnt -1
     assert.ok bom.indexOf('100nF') isnt -1
 
+  it 'does not merge different value and footprint pairs containing a pipe', ->
+    b = createSampleBoard()
+    b.addComponent(new Component({ refDes: 'U2', value: 'A|B', footprintName: 'C' }))
+    b.addComponent(new Component({ refDes: 'U3', value: 'A', footprintName: 'B|C' }))
+    b.addComponent(new Component({ refDes: 'U4', value: 'A|B', footprintName: 'C' }))
+    entries = BOMExporter.getEntries(b).filter (e) -> e.value is 'A' or e.value is 'A|B'
+    assert.deepStrictEqual entries.map((e) -> [e.quantity, e.designators, e.value, e.footprint]), [
+      [2, 'U2, U4', 'A|B', 'C']
+      [1, 'U3', 'A', 'B|C']
+    ]
+
+  it 'doubles quotes in CSV fields without losing commas or newlines', ->
+    b = new Board({ name: 'csv_sample', width: Units.mm(10), height: Units.mm(10), layers: 2 })
+    b.addComponent(new Component({ refDes: 'P"1', value: 'Trim, "fine"\nRev B', footprintName: 'Pkg "A"' }))
+    expected = 'Item,Qty,Designator,Value,Footprint\n1,1,"P""1","Trim, ""fine""\nRev B","Pkg ""A"""\n'
+    assert.strictEqual BOMExporter.exportCSV(b), expected
+
 console.log 'All Manufacturing tests passed.'
