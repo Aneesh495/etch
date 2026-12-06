@@ -2,11 +2,21 @@
 
 .PHONY: all test test-verbose verify bench build demo clean native
 
-all: native verify test
+CC ?= cc
+
+ifeq ($(shell uname -s),Darwin)
+    SHLIB_EXT := dylib
+    SHLIB_FLAGS := -dynamiclib
+else
+    SHLIB_EXT := so
+    SHLIB_FLAGS := -shared
+endif
+
+all: verify test
 
 native:
 	@mkdir -p build
-	@clang -std=c11 -O3 -Wall -Wextra -shared -fPIC src/native/fast_grid.c -o build/libfastgrid.dylib 2>/dev/null || true
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c11 -O3 -Wall -Wextra -fPIC $(SHLIB_FLAGS) src/native/fast_grid.c $(LDFLAGS) -lm -o build/libfastgrid.$(SHLIB_EXT)
 
 test:
 	@./node_modules/.bin/coffee tests/runner.coffee
