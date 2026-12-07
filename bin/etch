@@ -74,7 +74,8 @@ async function main() {
       console.log(drc.formatReport());
 
       console.log('\nExporting Manufacturing Archive (RS-274X, Excellon, BOM, CPL)...');
-      const pack = Etch.FabPackager.exportAll(demoBoard, 'fab_output');
+      const outDir = getArgValue(args, '-o', '--output') || 'fab_output';
+      const pack = Etch.FabPackager.exportAll(demoBoard, outDir);
       console.log(`Generated ${pack.fileCount} manufacturing files in ${pack.outputDir}/`);
 
       console.log('\nRendering Terminal Preview:');
