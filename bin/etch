@@ -161,9 +161,13 @@ async function main() {
     }
 
     case 'help':
-    default:
+    case '-h':
+    case '--help':
       printUsage();
       break;
+    default:
+      console.error(`Unknown command: ${command}. Run etch --help for available commands.`);
+      process.exitCode = 2;
   }
 }
 
