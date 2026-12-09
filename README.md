@@ -139,7 +139,7 @@ Clone the repository and install dependencies:
 ```bash
 git clone https://github.com/Aneesh495/etch.git
 cd etch
-npm install
+npm ci
 ```
 
 Build the native acceleration module and run the full test suite:
