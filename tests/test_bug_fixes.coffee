@@ -104,4 +104,33 @@ describe 'Regression Bug Fixes', ->
     # Holes are 42 mm apart (far beyond 0.5 mm clearance), should have 0 violations
     assert.strictEqual violations.length, 0
 
+do ->
+  fs = require 'fs'
+  os = require 'os'
+  path = require 'path'
+  { spawnSync } = require 'child_process'
+  scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'etch-export-'))
+  root = path.resolve(__dirname, '..')
+  command = [path.join(root, 'bin/etch'), 'export', path.join(root, 'examples', 'hifi_audio_dac.coffee')]
+  run = (extra) -> spawnSync(process.execPath, command.concat(extra), { cwd: scratch, encoding: 'utf8' })
+  try
+    result = run(['--format', 'svg', '-o', 'svg'])
+    assert.strictEqual result.status, 0, result.stderr
+    assert.deepStrictEqual fs.readdirSync(path.join(scratch, 'svg')), ['board.svg']
+    assert fs.readFileSync(path.join(scratch, 'svg', 'board.svg'), 'utf8').includes('<svg')
+    result = run(['-o', 'all'])
+    assert.strictEqual result.status, 0, result.stderr
+    assert.deepStrictEqual fs.readdirSync(path.join(scratch, 'all')).sort(),
+      ['board.svg', 'bom.csv', 'cpl.csv', 'netlist.ipc']
+    for f in fs.readdirSync(path.join(scratch, 'all'))
+      assert fs.statSync(path.join(scratch, 'all', f)).size > 0
+    result = run(['--format', 'wrong', '-o', 'wrong'])
+    assert.notStrictEqual result.status, 0
+    assert not fs.existsSync(path.join(scratch, 'wrong'))
+    result = run(['--format'])
+    assert.notStrictEqual result.status, 0
+    assert not fs.existsSync(path.join(scratch, 'fab_output'))
+  finally
+    fs.rmSync(scratch, { recursive: true, force: true })
+
 console.log 'All Bug Fix regression tests passed.'
