@@ -136,6 +136,37 @@ async function main() {
       break;
     }
 
+    case 'export': {
+      const file = args[1];
+      if (!file) {
+        console.error('Usage: etch export <file.coffee> [--format svg|bom|cpl|ipc|all]');
+        process.exitCode = 2;
+        return;
+      }
+      const formats = new Map([
+        ['svg', ['board.svg', board => Etch.SVGRenderer.render(board)]],
+        ['bom', ['bom.csv', board => Etch.BOMExporter.exportCSV(board)]],
+        ['cpl', ['cpl.csv', board => Etch.PickAndPlaceExporter.exportCSV(board)]],
+        ['ipc', ['netlist.ipc', board => Etch.IPCD356Exporter.exportNetlist(board)]]
+      ]);
+      const format = getArgValue(args, '--format', '--format') ?? 'all';
+      if (format !== 'all' && !formats.has(format)) {
+        console.error(`Unsupported export format: ${format}. Use svg, bom, cpl, ipc, or all.`);
+        process.exitCode = 2;
+        return;
+      }
+      const outDir = getArgValue(args, '-o', '--output') ?? 'fab_output';
+      const board = loadBoardFile(file);
+      const chosen = format === 'all' ? [...formats.values()] : [formats.get(format)];
+      const rendered = chosen.map(([name, render]) => [name, render(board)]);
+      fs.mkdirSync(outDir, { recursive: true });
+      for (const [name, content] of rendered) {
+        fs.writeFileSync(path.join(outDir, name), content, 'utf8');
+      }
+      console.log(`Exported ${rendered.length} files to ${outDir}/`);
+      break;
+    }
+
     case 'serve': {
       const file = args[1];
       if (!file) {
@@ -174,7 +205,11 @@ async function main() {
 function getArgValue(args, shortFlag, longFlag) {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === shortFlag || args[i] === longFlag) {
-      return args[i + 1];
+      const value = args[i + 1];
+      if (!value || value.startsWith('-')) {
+        throw new Error(`Missing value for ${args[i]}`);
+      }
+      return value;
     }
   }
   return null;
