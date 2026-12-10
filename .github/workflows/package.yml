@@ -1,0 +1,29 @@
+name: Verify tests and package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Verify the installed API and CLI outside the checkout
+        run: |
+          archive="$(npm pack --silent --pack-destination "$RUNNER_TEMP")"
+          cd "$(mktemp -d)"
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/$archive"
+          node -e 'require("node:assert/strict").equal(typeof require("etch").Board, "function")'
+          ./node_modules/.bin/etch help | grep 'USAGE:'
