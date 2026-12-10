@@ -1,6 +1,6 @@
 {
   "name": "etch",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A high-precision Electronic Design Automation (EDA) and Printed Circuit Board (PCB) CAD engine, multi-layer geometric autorouter, spatial design rule checker, and Gerber RS-274X manufacturing pipeline in CoffeeScript",
   "main": "dist/etch.js",
   "bin": {
