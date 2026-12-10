@@ -2,7 +2,7 @@
   "name": "etch",
   "version": "1.0.0",
   "description": "A high-precision Electronic Design Automation (EDA) and Printed Circuit Board (PCB) CAD engine, multi-layer geometric autorouter, spatial design rule checker, and Gerber RS-274X manufacturing pipeline in CoffeeScript",
-  "main": "src/etch.coffee",
+  "main": "dist/etch.js",
   "bin": {
     "etch": "./bin/etch"
   },
@@ -12,7 +12,8 @@
     "verify": "python3 verify_no_em_dashes.py",
     "build": "coffee -c -o dist src",
     "demo": "coffee bin/etch demo",
-    "bench": "coffee scripts/benchmark.coffee"
+    "bench": "coffee scripts/benchmark.coffee",
+    "prepack": "npm run build"
   },
   "repository": {
     "type": "git",
@@ -33,5 +34,11 @@
   "homepage": "https://github.com/Aneesh495/etch#readme",
   "dependencies": {
     "coffeescript": "^2.7.1"
-  }
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "src/",
+    "web/"
+  ]
 }
