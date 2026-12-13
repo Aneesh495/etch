@@ -107,6 +107,10 @@ async function main() {
       const rrr = new Etch.RipUpRerouter(grid, board);
       const res = rrr.routeBoard();
       console.log(`Routed ${res.routedCount} of ${res.totalNets} nets.`);
+      if (res.failedNets.length > 0) {
+        console.error(`Unrouted nets: ${res.failedNets.map(net => net.id).join(', ')}`);
+        process.exitCode = 1;
+      }
       break;
     }
 
