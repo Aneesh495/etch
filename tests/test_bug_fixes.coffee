@@ -133,4 +133,36 @@ do ->
   finally
     fs.rmSync(scratch, { recursive: true, force: true })
 
+it 'route exits unsuccessfully when a requested net cannot be routed', ->
+  fs = require 'fs'
+  os = require 'os'
+  path = require 'path'
+  { spawnSync } = require 'child_process'
+  scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'etch-route-'))
+  root = path.resolve(__dirname, '..')
+  fixture = path.join(scratch, 'board.coffee')
+  execute = (endX) ->
+    fs.writeFileSync fixture, """
+      { defineBoard, Units } = require #{JSON.stringify(path.join(root, 'src/etch'))}
+      mm = (n) -> Units.mm(n)
+      module.exports = defineBoard 'routing-fixture', { width: mm(15), height: mm(12) }, (b) ->
+        b.component 'R1', '0603', { x: mm(3), y: mm(6) }
+        b.component 'R2', '0603', { x: mm(#{endX}), y: mm(6) }
+        b.net 'LINK', ['R1.1', 'R2.1']
+      """
+    result = spawnSync(process.execPath, [path.join(root, 'bin/etch'), 'route', fixture],
+      { cwd: scratch, encoding: 'utf8', timeout: 10000 })
+    assert.ifError result.error
+    result
+  try
+    reachable = execute(11)
+    assert.strictEqual reachable.status, 0, reachable.stdout + reachable.stderr
+    assert.match reachable.stdout, /Routed 1 of 1 nets/
+    outside = execute(35)
+    assert.match outside.stdout, /Routed 0 of 1 nets/
+    assert.strictEqual outside.status, 1, outside.stdout + outside.stderr
+    assert.match outside.stderr, /Unrouted nets: LINK/
+  finally
+    fs.rmSync(scratch, { recursive: true, force: true })
+
 console.log 'All Bug Fix regression tests passed.'
