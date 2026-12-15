@@ -1,4 +1,6 @@
 assert = require 'assert'
+{ spawnSync } = require 'node:child_process'
+path = require 'node:path'
 Board = require '../src/model/board'
 Component = require '../src/model/component'
 { Pad, PadShape, PadType } = require '../src/model/pad'
@@ -64,5 +66,35 @@ describe 'Visualizer Rendering Engines', ->
     assert.ok server?
     assert.strictEqual typeof server.start, 'function'
     assert.strictEqual typeof server.stop, 'function'
+
+  it 'reports a usable URL when the OS assigns a free port', ->
+    script = '''
+      require('coffeescript/register');
+      const assert = require('node:assert/strict');
+      const { Board, WebServer } = require('./src/etch');
+      const server = new WebServer(new Board({ name: 'free-port', width: 1000, height: 1000, layers: 2 }), 0);
+      server.start(async port => {
+        try {
+          assert.ok(port > 0, 'callback must receive the bound port');
+          const response = await fetch('http://127.0.0.1:' + port + '/');
+          assert.equal(response.status, 200);
+          assert.match(await response.text(), /Etch/);
+          console.log('Verified visualizer on port ' + port);
+        } catch (error) {
+          console.error(error);
+          process.exitCode = 1;
+        } finally {
+          server.stop();
+        }
+      });
+    '''
+    child = spawnSync process.execPath, ['-e', script],
+      cwd: path.join(__dirname, '..')
+      encoding: 'utf8'
+      timeout: 10000
+    assert.strictEqual child.status, 0, child.stderr or child.error?.message
+    match = child.stdout.match /Verified visualizer on port (\d+)/
+    assert.ok match, child.stdout
+    assert.ok child.stdout.includes("http://localhost:#{match[1]}/"), child.stdout
 
 console.log 'All Visualizer tests passed.'
