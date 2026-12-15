@@ -23,8 +23,9 @@ class WebServer
       @_handleRequest(req, res)
 
     @server.listen @port, =>
-      console.log "Etch Web CAD Visualizer running at http://localhost:#{@port}/"
-      callback?(@port)
+      port = @server.address().port ? @port
+      console.log "Etch Web CAD Visualizer running at http://localhost:#{port}/"
+      callback?(port)
 
   stop: (callback) ->
     if @server?
