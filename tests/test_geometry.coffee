@@ -122,3 +122,20 @@ describe 'BoundingBox Operations', ->
     assert.strictEqual inter.maxY, 50
 
 console.log 'All Geometry tests passed.'
+
+describe 'Empty bounding box intersections', ->
+  it 'does not report a shrunken past zero box as overlapping', ->
+    outer = new BoundingBox(0, 0, 4, 4)
+    empty = outer.expandByMargin(-3)
+    assert.strictEqual empty.isValid(), false
+    assert.strictEqual outer.intersects(empty), false
+    assert.strictEqual empty.intersects(outer), false
+    assert.strictEqual outer.intersection(empty).isValid(), false
+
+  it 'still considers corner-touching nonempty boxes intersecting', ->
+    left = new BoundingBox(0, 0, 4, 4)
+    right = new BoundingBox(4, 4, 8, 8)
+    assert.strictEqual left.intersects(right), true
+    corner = left.intersection(right)
+    assert.strictEqual corner.isValid(), true
+    assert.deepStrictEqual corner.center(), new Point(4, 4)
