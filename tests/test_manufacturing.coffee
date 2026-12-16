@@ -129,4 +129,11 @@ describe 'Manufacturing Outputs Verification', ->
     expected = 'Item,Qty,Designator,Value,Footprint\n1,1,"P""1","Trim, ""fine""\nRev B","Pkg ""A"""\n'
     assert.strictEqual BOMExporter.exportCSV(b), expected
 
+  it 'keeps delimiter-bearing BOM data on one Markdown row', ->
+    b = new Board({ name: 'markdown_sample', width: Units.mm(10), height: Units.mm(10), layers: 2 })
+    b.addComponent(new Component({ refDes: 'U|1', value: 'A|B\r\nrev2', footprintName: 'Pkg|1' }))
+    lines = BOMExporter.exportMarkdown(b).trim().split("\n")
+    assert.strictEqual lines.length, 3
+    assert.strictEqual lines[2], '| 1 | 1 | U\\|1 | A\\|B rev2 | Pkg\\|1 |'
+
 console.log 'All Manufacturing tests passed.'

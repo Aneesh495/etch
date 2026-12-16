@@ -8,6 +8,9 @@
 csvField = (value) ->
   '"' + String(value).replace(/"/g, '""') + '"'
 
+markdownCell = (value) ->
+  String(value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r\n|[\r\n]/g, ' ')
+
 class BOMExporter
   # Collect grouped BOM entries
   @getEntries: (board) ->
@@ -60,7 +63,7 @@ class BOMExporter
     entries = @getEntries(board)
 
     for e in entries
-      lines.push "| #{e.item} | #{e.quantity} | #{e.designators} | #{e.value} | #{e.footprint} |"
+      lines.push "| #{e.item} | #{e.quantity} | #{markdownCell(e.designators)} | #{markdownCell(e.value)} | #{markdownCell(e.footprint)} |"
 
     lines.join("\n") + "\n"
 
