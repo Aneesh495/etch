@@ -137,6 +137,7 @@ class BoundingBox
     pt.x >= @minX and pt.x <= @maxX and pt.y >= @minY and pt.y <= @maxY
 
   intersects: (other) ->
+    return false unless @isValid() and other.isValid()
     not (@maxX < other.minX or @minX > other.maxX or @maxY < other.minY or @minY > other.maxY)
 
   union: (other) ->
