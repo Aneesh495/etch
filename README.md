@@ -198,6 +198,12 @@ Commands:
 
 ### Examples
 
+From an installed Etch package in a project, inspect the bundled board:
+
+```bash
+./node_modules/.bin/etch stats node_modules/etch/examples/stm32_sensor_hub.coffee
+```
+
 **Inspect board layout in terminal:**
 ```bash
 ./bin/etch preview examples/stm32_sensor_hub.coffee
