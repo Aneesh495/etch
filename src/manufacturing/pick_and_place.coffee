@@ -7,6 +7,9 @@
 
 Units = require '../core/units'
 
+quotedField = (value) ->
+  '"' + String(value).replace(/"/g, '""') + '"'
+
 class PickAndPlaceExporter
   # Generate Centroid CSV string
   @exportCSV: (board) ->
@@ -23,10 +26,13 @@ class PickAndPlaceExporter
       layer = if comp.side is 'bottom' then 'Bottom' else 'Top'
       rot = comp.rotationDeg.toFixed(1)
 
-      valEscaped = "\"#{comp.value}\""
-      pkgEscaped = "\"#{comp.footprintName}\""
+      designator = String(comp.refDes)
+      if /[",\r\n]/.test(designator)
+        designator = quotedField(designator)
+      valEscaped = quotedField(comp.value)
+      pkgEscaped = quotedField(comp.footprintName)
 
-      lines.push "#{comp.refDes},#{valEscaped},#{pkgEscaped},#{midXMm},#{midYMm},#{rot},#{layer}"
+      lines.push "#{designator},#{valEscaped},#{pkgEscaped},#{midXMm},#{midYMm},#{rot},#{layer}"
 
     lines.join("\n") + "\n"
 

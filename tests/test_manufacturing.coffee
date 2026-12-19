@@ -104,6 +104,16 @@ describe 'Manufacturing Outputs Verification', ->
     assert.ok cpl.indexOf('U1') isnt -1
     assert.ok cpl.indexOf('C1') isnt -1
 
+  it 'quotes special characters in placement designator, value, and package', ->
+    b = new Board({ name: 'cpl_csv', width: Units.mm(10), height: Units.mm(10), layers: 2 })
+    b.addComponent(new Component({
+      refDes: 'P,"1"', value: 'Trim, "fine"\nRev B', footprintName: 'Pkg "A"'
+      x: Units.mm(1), y: Units.mm(2), rotationDeg: 90, side: 'bottom'
+    }))
+    expected = 'Designator,Val,Package,Mid X,Mid Y,Rotation,Layer\n' +
+      '"P,""1""","Trim, ""fine""\nRev B","Pkg ""A""",1.000,2.000,90.0,Bottom\n'
+    assert.strictEqual PickAndPlaceExporter.exportCSV(b), expected
+
   it 'groups components and outputs Bill of Materials (BOM)', ->
     b = createSampleBoard()
     bom = BOMExporter.exportCSV(b)
