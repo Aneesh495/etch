@@ -137,6 +137,11 @@ do ->
       for dir in dirs
         assert.strictEqual fs.existsSync(path.join(scratch, dir)), false
 
+    invalid = run(['--fromat', 'svg', '-o', 'typo-out'])
+    assert.strictEqual invalid.status, 2, invalid.stdout + invalid.stderr
+    assert.ok invalid.stderr.includes('Unknown export option: --fromat'), invalid.stderr
+    assert.strictEqual fs.existsSync(path.join(scratch, 'typo-out')), false
+
     result = run(['--format'])
     assert.notStrictEqual result.status, 0
     assert not fs.existsSync(path.join(scratch, 'fab_output'))

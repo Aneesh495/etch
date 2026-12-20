@@ -153,13 +153,27 @@ async function main() {
         ['cpl', ['cpl.csv', board => Etch.PickAndPlaceExporter.exportCSV(board)]],
         ['ipc', ['netlist.ipc', board => Etch.IPCD356Exporter.exportNetlist(board)]]
       ]);
-      const format = getArgValue(args, '--format', '--format') ?? 'all';
+      const options = {};
+      const aliases = new Map([['-o', '--output'], ['--output', '--output'], ['--format', '--format']]);
+      for (let i = 2; i < args.length; i += 2) {
+        const flag = args[i];
+        const key = aliases.get(flag);
+        const value = args[i + 1];
+        if (!key || Object.hasOwn(options, key) || !value || value.startsWith('-')) {
+          console.error(!key ? `Unknown export option: ${flag}`
+            : Object.hasOwn(options, key) ? `Duplicate option: ${key}` : `Missing value for ${flag}`);
+          process.exitCode = 2;
+          return;
+        }
+        options[key] = value;
+      }
+      const format = options['--format'] ?? 'all';
       if (format !== 'all' && !formats.has(format)) {
         console.error(`Unsupported export format: ${format}. Use svg, bom, cpl, ipc, or all.`);
         process.exitCode = 2;
         return;
       }
-      const outDir = getArgValue(args, '-o', '--output') ?? 'fab_output';
+      const outDir = options['--output'] ?? 'fab_output';
       const board = loadBoardFile(file);
       const chosen = format === 'all' ? [...formats.values()] : [formats.get(format)];
       const rendered = chosen.map(([name, render]) => [name, render(board)]);
