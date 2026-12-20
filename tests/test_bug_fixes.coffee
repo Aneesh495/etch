@@ -127,6 +127,16 @@ do ->
     result = run(['--format', 'wrong', '-o', 'wrong'])
     assert.notStrictEqual result.status, 0
     assert not fs.existsSync(path.join(scratch, 'wrong'))
+    for [options, flag, dirs] in [
+      [['--format', 'svg', '--format', 'bom', '-o', 'for-format'], '--format', ['for-format']]
+      [['-o', 'first-output', '--output', 'other-output'], '--output', ['first-output', 'other-output']]
+    ]
+      duplicate = run(options)
+      assert.notStrictEqual duplicate.status, 0
+      assert.ok duplicate.stderr.includes("Duplicate option: #{flag}"), duplicate.stderr
+      for dir in dirs
+        assert.strictEqual fs.existsSync(path.join(scratch, dir)), false
+
     result = run(['--format'])
     assert.notStrictEqual result.status, 0
     assert not fs.existsSync(path.join(scratch, 'fab_output'))

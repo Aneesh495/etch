@@ -207,16 +207,21 @@ async function main() {
 }
 
 function getArgValue(args, shortFlag, longFlag) {
+  let found = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === shortFlag || args[i] === longFlag) {
+      if (found !== null) {
+        throw new Error(`Duplicate option: ${longFlag}`);
+      }
       const value = args[i + 1];
       if (!value || value.startsWith('-')) {
         throw new Error(`Missing value for ${args[i]}`);
       }
-      return value;
+      found = value;
+      i++;
     }
   }
-  return null;
+  return found;
 }
 
 function createDemoBoard() {
