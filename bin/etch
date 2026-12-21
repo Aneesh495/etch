@@ -133,8 +133,20 @@ async function main() {
         console.error('Usage: etch gerber <file.coffee> [-o out_dir]');
         process.exit(1);
       }
+      let outDir;
+      for (let i = 2; i < args.length; i += 2) {
+        const flag = args[i];
+        const value = args[i + 1];
+        if ((flag !== '-o' && flag !== '--output') || outDir !== undefined || !value || value.startsWith('-')) {
+          console.error(flag !== '-o' && flag !== '--output' ? `Unknown gerber option: ${flag}`
+            : outDir !== undefined ? 'Duplicate option: --output' : `Missing value for ${flag}`);
+          process.exitCode = 2;
+          return;
+        }
+        outDir = value;
+      }
+      outDir ??= 'fab_output';
       const board = loadBoardFile(file);
-      const outDir = getArgValue(args, '-o', '--output') || 'fab_output';
       const pack = Etch.FabPackager.exportAll(board, outDir);
       console.log(`Gerber and Drill files generated in ${pack.outputDir}/ (${pack.fileCount} files)`);
       break;
