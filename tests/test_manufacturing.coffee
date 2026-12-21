@@ -1,4 +1,8 @@
 assert = require 'assert'
+fs = require 'node:fs'
+os = require 'node:os'
+path = require 'node:path'
+FabPackager = require '../src/manufacturing/fab_packager'
 Board = require '../src/model/board'
 Component = require '../src/model/component'
 { Pad, PadShape, PadType } = require '../src/model/pad'
@@ -145,5 +149,20 @@ describe 'Manufacturing Outputs Verification', ->
     lines = BOMExporter.exportMarkdown(b).trim().split("\n")
     assert.strictEqual lines.length, 3
     assert.strictEqual lines[2], '| 1 | 1 | U\\|1 | A\\|B rev2 | Pkg\\|1 |'
+
+  it 'does not invent vendor settings in the fabrication archive', ->
+    b = createSampleBoard()
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'etch-fab-'))
+    try
+      result = FabPackager.exportAll(b, dir)
+      readme = fs.readFileSync(path.join(dir, 'README_FABRICATION.txt'), 'utf8')
+      assert.ok result.fileCount > 1
+      assert.ok readme.includes('Project Name: mfg_sample')
+      assert.ok readme.includes('Copper Layers: 2')
+      assert.ok readme.includes('Board Dimensions: 50 mm x 40 mm')
+      assert.ok readme.includes('Confirm fabrication parameters with your vendor.')
+      assert.doesNotMatch readme, /(^Date:|ENIG|Minimum Trace Width:|Minimum Clearance:|Minimum Drill Hole:)/m
+    finally
+      fs.rmSync(dir, recursive: true, force: true)
 
 console.log 'All Manufacturing tests passed.'
