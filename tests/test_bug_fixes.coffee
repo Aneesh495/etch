@@ -181,3 +181,27 @@ it 'route exits unsuccessfully when a requested net cannot be routed', ->
     fs.rmSync(scratch, { recursive: true, force: true })
 
 console.log 'All Bug Fix regression tests passed.'
+
+it 'gerber rejects misspelled output options before creating output', ->
+  { spawnSync } = require 'node:child_process'
+  fs = require 'node:fs'
+  os = require 'node:os'
+  path = require 'node:path'
+  scratch = fs.mkdtempSync path.join(os.tmpdir(), 'etch-gerber-')
+  try
+    cli = path.resolve __dirname, '../bin/etch'
+    fixture = path.resolve __dirname, '../examples/keyboard_controller.coffee'
+    result = spawnSync process.execPath, [cli, 'gerber', fixture, '--ouput', 'mistake'],
+      cwd: scratch
+      encoding: 'utf8'
+    assert.equal result.status, 2, result.stdout + result.stderr
+    assert.match result.stderr, /Unknown gerber option: --ouput/
+    assert.deepEqual fs.readdirSync(scratch), []
+    working = spawnSync process.execPath, [cli, 'gerber', fixture, '-o', 'explicit'],
+      cwd: scratch
+      encoding: 'utf8'
+    assert.equal working.status, 0, working.stdout + working.stderr
+    assert.ok fs.readdirSync(path.join(scratch, 'explicit')).length > 0
+    assert.ok not fs.existsSync(path.join(scratch, 'fab_output'))
+  finally
+    fs.rmSync scratch, recursive: true, force: true
