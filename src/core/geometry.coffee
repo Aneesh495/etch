@@ -202,17 +202,28 @@ class LineSegment
     closest = @closestPointTo(pt)
     closest.dist(pt)
 
-  # Check if two line segments intersect
+  # Closed segments intersect at proper crossings, endpoint contacts and
+  # collinear overlaps. A point segment is a valid degenerate closed segment.
   intersects: (other) ->
-    ccw = (a, b, c) ->
-      (c.y - a.y) * (b.x - a.x) > (b.y - a.y) * (c.x - a.x)
+    orientation = (a, b, c) ->
+      Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
+    onSegment = (a, b, c) ->
+      Math.min(a.x, b.x) <= c.x <= Math.max(a.x, b.x) and
+      Math.min(a.y, b.y) <= c.y <= Math.max(a.y, b.y)
 
     a = @p1
     b = @p2
     c = other.p1
     d = other.p2
-
-    (ccw(a, c, d) isnt ccw(b, c, d)) and (ccw(a, b, c) isnt ccw(a, b, d))
+    o1 = orientation(a, b, c)
+    o2 = orientation(a, b, d)
+    o3 = orientation(c, d, a)
+    o4 = orientation(c, d, b)
+    return true if o1 is 0 and onSegment(a, b, c)
+    return true if o2 is 0 and onSegment(a, b, d)
+    return true if o3 is 0 and onSegment(c, d, a)
+    return true if o4 is 0 and onSegment(c, d, b)
+    o1 * o2 < 0 and o3 * o4 < 0
 
   # Calculate exact intersection point between two non-collinear segments
   intersectionPoint: (other) ->
