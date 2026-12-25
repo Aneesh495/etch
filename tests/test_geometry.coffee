@@ -139,3 +139,23 @@ describe 'Empty bounding box intersections', ->
     corner = left.intersection(right)
     assert.strictEqual corner.isValid(), true
     assert.deepStrictEqual corner.center(), new Point(4, 4)
+
+describe 'Closed segment intersection boundaries', ->
+  it 'recognizes endpoint contacts, overlap, and point segments symmetrically', ->
+    segment = (x1, y1, x2, y2) -> new LineSegment(new Point(x1, y1), new Point(x2, y2))
+    base = segment(0, 0, 10, 0)
+    for [other, expected] in [
+      [segment(10, 0, 10, 5), true]
+      [segment(5, 0, 15, 0), true]
+      [segment(10, 0, 20, 0), true]
+      [segment(5, 0, 5, 0), true]
+      [segment(5, 1, 5, 1), false]
+      [segment(11, 0, 20, 0), false]
+      [segment(0, 1, 10, 1), false]
+    ]
+      assert.strictEqual base.intersects(other), expected
+      assert.strictEqual other.intersects(base), expected
+      reversed = new LineSegment(base.p2, base.p1)
+      assert.strictEqual reversed.intersects(other), expected
+    assert.strictEqual base.intersectionPoint(segment(5, 0, 15, 0)), null
+    assert.deepStrictEqual base.intersectionPoint(segment(10, 0, 10, 5)), new Point(10, 0)
