@@ -205,3 +205,33 @@ it 'gerber rejects misspelled output options before creating output', ->
     assert.ok not fs.existsSync(path.join(scratch, 'fab_output'))
   finally
     fs.rmSync scratch, recursive: true, force: true
+
+do ->
+  fs = require 'fs'
+  path = require 'path'
+  { spawnSync } = require 'child_process'
+  root = path.resolve(__dirname, '..')
+  cli = path.join(root, 'bin/etch')
+  board = path.join(root, 'examples', 'hifi_audio_dac.coffee')
+  run = (args) -> spawnSync(process.execPath, [cli].concat(args), { encoding: 'utf8', timeout: 20000 })
+
+  badOut = run(['gerber', board, '-o', '/no/such/dir/out'])
+  assert.strictEqual badOut.status, 1, badOut.stdout + badOut.stderr
+  assert.ok badOut.stderr.includes('Error:'), badOut.stderr
+  assert.ok not badOut.stderr.includes('Fatal CLI Error'), badOut.stderr
+  assert.ok not /\n\s+at /.test(badOut.stderr), badOut.stderr
+
+  badExport = run(['export', board, '-o', '/no/such/dir/out'])
+  assert.strictEqual badExport.status, 1, badExport.stdout + badExport.stderr
+  assert.ok not badExport.stderr.includes('Fatal CLI Error'), badExport.stderr
+  assert.ok not /\n\s+at /.test(badExport.stderr), badExport.stderr
+
+  badPort = run(['serve', board, '--port', 'abc'])
+  assert.strictEqual badPort.status, 1, badPort.stdout + badPort.stderr
+  assert.ok badPort.stderr.includes('invalid port: abc'), badPort.stderr
+  assert.ok not /\n\s+at /.test(badPort.stderr), badPort.stderr
+
+  highPort = run(['serve', board, '--port', '70000'])
+  assert.strictEqual highPort.status, 1, highPort.stdout + highPort.stderr
+  assert.ok highPort.stderr.includes('invalid port: 70000'), highPort.stderr
+  assert.ok not /\n\s+at /.test(highPort.stderr), highPort.stderr
