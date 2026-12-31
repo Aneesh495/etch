@@ -172,3 +172,18 @@ describe 'Closed segment intersection boundaries', ->
       assert.strictEqual reversed.intersects(other), expected
     assert.strictEqual base.intersectionPoint(segment(5, 0, 15, 0)), null
     assert.deepStrictEqual base.intersectionPoint(segment(10, 0, 10, 5)), new Point(10, 0)
+
+describe 'Exact integer segment predicates', ->
+  it 'distinguishes small determinants at large but exactly represented coordinates', ->
+    for n in [2 ** 27, 2 ** 30, 2 ** 40]
+      for shift in [0, -(2 ** 42), 2 ** 42]
+        point = (x, y) -> new Point(x + shift, y + shift)
+        base = new LineSegment(point(0, 0), point(n, n - 1))
+        near = point(n - 1, n - 2)
+        offLine = new LineSegment(near, near)
+        assert.strictEqual base.intersects(offLine), false
+        assert.strictEqual offLine.intersects(base), false
+        crossing = new LineSegment(point(1, 1), near)
+        assert.strictEqual base.intersects(crossing), true
+        assert.deepStrictEqual base.intersectionPoint(crossing), point(n / 2, n / 2)
+        assert.deepStrictEqual crossing.intersectionPoint(base), point(n / 2, n / 2)
