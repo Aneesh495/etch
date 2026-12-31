@@ -166,17 +166,17 @@ class BoundingBox
 safeIntegerPoint = (p) -> Number.isSafeInteger(p.x) and Number.isSafeInteger(p.y)
 integerOrientation = (a, b, c) ->
   bx = b.x - a.x
-  by = b.y - a.y
+  bY = b.y - a.y
   cx = c.x - a.x
   cy = c.y - a.y
-  if Math.max(Math.abs(bx), Math.abs(by), Math.abs(cx), Math.abs(cy)) <= 67108863
-    return Math.sign(bx * cy - by * cx)
+  if Math.max(Math.abs(bx), Math.abs(bY), Math.abs(cx), Math.abs(cy)) <= 67108863
+    return Math.sign(bx * cy - bY * cx)
   if safeIntegerPoint(a) and safeIntegerPoint(b) and safeIntegerPoint(c)
     ax = BigInt(a.x)
     ay = BigInt(a.y)
     det = (BigInt(b.x) - ax) * (BigInt(c.y) - ay) - (BigInt(b.y) - ay) * (BigInt(c.x) - ax)
     return if det < BigInt(0) then -1 else if det > BigInt(0) then 1 else 0
-  Math.sign(bx * cy - by * cx)
+  Math.sign(bx * cy - bY * cx)
 
 # Match Math.round's tie direction (+infinity), without converting an
 # exact rational numerator to a rounded floating coordinate first.
@@ -275,12 +275,12 @@ class LineSegment
       dx = BigInt(@p2.x) - ax
       dy = BigInt(@p2.y) - ay
       bx = BigInt(other.p1.x)
-      by = BigInt(other.p1.y)
+      bY = BigInt(other.p1.y)
       sx = BigInt(other.p2.x) - bx
-      sy = BigInt(other.p2.y) - by
+      sy = BigInt(other.p2.y) - bY
       denom = dx * sy - dy * sx
       return null if denom is BigInt(0)
-      numerator = (bx - ax) * sy - (by - ay) * sx
+      numerator = (bx - ax) * sy - (bY - ay) * sx
       return new Point(
         roundRational(ax * denom + dx * numerator, denom),
         roundRational(ay * denom + dy * numerator, denom)

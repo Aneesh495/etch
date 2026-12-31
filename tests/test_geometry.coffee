@@ -194,22 +194,22 @@ describe 'Exact integer segment predicates', ->
       ax = BigInt(a.p1.x)
       ay = BigInt(a.p1.y)
       bx = BigInt(b.p1.x)
-      by = BigInt(b.p1.y)
+      bY = BigInt(b.p1.y)
       rx = BigInt(a.p2.x) - ax
       ry = BigInt(a.p2.y) - ay
       sx = BigInt(b.p2.x) - bx
-      sy = BigInt(b.p2.y) - by
+      sy = BigInt(b.p2.y) - bY
       det = cross(rx, ry, sx, sy)
       if det isnt BigInt(0)
-        t = cross(bx - ax, by - ay, sx, sy)
-        u = cross(bx - ax, by - ay, rx, ry)
+        t = cross(bx - ax, bY - ay, sx, sy)
+        u = cross(bx - ax, bY - ay, rx, ry)
         if det < BigInt(0)
           det = -det
           t = -t
           u = -u
         return BigInt(0) <= t <= det and BigInt(0) <= u <= det
-      return false unless cross(bx - ax, by - ay, rx, ry) is BigInt(0)
-      return false unless cross(bx - ax, by - ay, sx, sy) is BigInt(0)
+      return false unless cross(bx - ax, bY - ay, rx, ry) is BigInt(0)
+      return false unless cross(bx - ax, bY - ay, sx, sy) is BigInt(0)
       a.boundingBox().intersects(b.boundingBox())
 
     count = 0
