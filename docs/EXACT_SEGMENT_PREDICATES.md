@@ -1,0 +1,7 @@
+# Exact lattice segment predicates
+
+Each Point rounds coordinates to integer nanometers. When all input coordinates are safe binary64 integers, the orientation sign is the exact sign of (b.x-a.x)(c.y-a.y)-(b.y-a.y)(c.x-a.x). On ordinary spans, each difference has magnitude at most 2^26-1; the two products and their subtraction remain exact integers in binary64. On larger spans, convert the original coordinates to BigInt before subtracting and multiply without overflow or cancellation. A determinant of one must not become zero merely because the products are large.
+
+Closed-segment intersection uses these signs and inclusive bounding intervals, including endpoints and collapsed point segments. For nonparallel intersecting segments, the exact parameter t = cross(c-a,s)/cross(r,s) gives the coordinate numerator a*denominator+r*numerator. Integer quotient/remainder rounding reproduces the public Point rounding convention (ties toward positive infinity), even for negative coordinates. Collinear overlap still returns no unique intersection point. Outside safe integer coordinates the implementation retains the prior floating fallback; it cannot recover precision already lost when inputs were represented.
+
+The independent tests compare the endpoint predicate against a parametric cross-product reference across 7,203 ordered segment pairs, including large translated and nearly collinear fixtures, and check the exact half-integer intersection. These are abstract geometry tests, not physical manufacturing or tolerance certification.

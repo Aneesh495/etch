@@ -160,6 +160,39 @@ class BoundingBox
     )
 
 
+# Fast exact determinants when both difference products and their sum fit the
+# binary64 integer precision. Widen the original coordinates before subtracting
+# when a safe integer point is farther away; cancellation may hide a unit determinant.
+safeIntegerPoint = (p) -> Number.isSafeInteger(p.x) and Number.isSafeInteger(p.y)
+integerOrientation = (a, b, c) ->
+  bx = b.x - a.x
+  by = b.y - a.y
+  cx = c.x - a.x
+  cy = c.y - a.y
+  if Math.max(Math.abs(bx), Math.abs(by), Math.abs(cx), Math.abs(cy)) <= 67108863
+    return Math.sign(bx * cy - by * cx)
+  if safeIntegerPoint(a) and safeIntegerPoint(b) and safeIntegerPoint(c)
+    ax = BigInt(a.x)
+    ay = BigInt(a.y)
+    det = (BigInt(b.x) - ax) * (BigInt(c.y) - ay) - (BigInt(b.y) - ay) * (BigInt(c.x) - ax)
+    return if det < BigInt(0) then -1 else if det > BigInt(0) then 1 else 0
+  Math.sign(bx * cy - by * cx)
+
+# Match Math.round's tie direction (+infinity), without converting an
+# exact rational numerator to a rounded floating coordinate first.
+roundRational = (numerator, denominator) ->
+  if denominator < BigInt(0)
+    numerator = -numerator
+    denominator = -denominator
+  q = numerator / denominator
+  rem = numerator % denominator
+  if rem < BigInt(0)
+    q -= BigInt(1)
+    rem += denominator
+  q += BigInt(1) if BigInt(2) * rem >= denominator
+  return -0 if q is BigInt(0) and numerator < BigInt(0)
+  Number(q)
+
 class LineSegment
   constructor: (@p1, @p2) ->
 
@@ -213,8 +246,7 @@ class LineSegment
   # Closed segments intersect at proper crossings, endpoint contacts and
   # collinear overlaps. A point segment is a valid degenerate closed segment.
   intersects: (other) ->
-    orientation = (a, b, c) ->
-      Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
+    orientation = integerOrientation
     onSegment = (a, b, c) ->
       Math.min(a.x, b.x) <= c.x <= Math.max(a.x, b.x) and
       Math.min(a.y, b.y) <= c.y <= Math.max(a.y, b.y)
@@ -236,6 +268,23 @@ class LineSegment
   # Calculate exact intersection point between two non-collinear segments
   intersectionPoint: (other) ->
     return null unless @intersects(other)
+
+    if [@p1, @p2, other.p1, other.p2].every(safeIntegerPoint)
+      ax = BigInt(@p1.x)
+      ay = BigInt(@p1.y)
+      dx = BigInt(@p2.x) - ax
+      dy = BigInt(@p2.y) - ay
+      bx = BigInt(other.p1.x)
+      by = BigInt(other.p1.y)
+      sx = BigInt(other.p2.x) - bx
+      sy = BigInt(other.p2.y) - by
+      denom = dx * sy - dy * sx
+      return null if denom is BigInt(0)
+      numerator = (bx - ax) * sy - (by - ay) * sx
+      return new Point(
+        roundRational(ax * denom + dx * numerator, denom),
+        roundRational(ay * denom + dy * numerator, denom)
+      )
 
     x1 = @p1.x
     y1 = @p1.y
