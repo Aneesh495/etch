@@ -172,3 +172,58 @@ describe 'Closed segment intersection boundaries', ->
       assert.strictEqual reversed.intersects(other), expected
     assert.strictEqual base.intersectionPoint(segment(5, 0, 15, 0)), null
     assert.deepStrictEqual base.intersectionPoint(segment(10, 0, 10, 5)), new Point(10, 0)
+
+describe 'Exact integer segment predicates', ->
+  it 'distinguishes small determinants at large but exactly represented coordinates', ->
+    for n in [2 ** 27, 2 ** 30, 2 ** 40]
+      for shift in [0, -(2 ** 42), 2 ** 42]
+        point = (x, y) -> new Point(x + shift, y + shift)
+        base = new LineSegment(point(0, 0), point(n, n - 1))
+        near = point(n - 1, n - 2)
+        offLine = new LineSegment(near, near)
+        assert.strictEqual base.intersects(offLine), false
+        assert.strictEqual offLine.intersects(base), false
+        crossing = new LineSegment(point(1, 1), near)
+        assert.strictEqual base.intersects(crossing), true
+        assert.deepStrictEqual base.intersectionPoint(crossing), point(n / 2, n / 2)
+        assert.deepStrictEqual crossing.intersectionPoint(base), point(n / 2, n / 2)
+
+  it 'matches an independent exact parametric intersection oracle', ->
+    cross = (x, y, u, v) -> x * v - y * u
+    exact = (a, b) ->
+      ax = BigInt(a.p1.x)
+      ay = BigInt(a.p1.y)
+      bx = BigInt(b.p1.x)
+      bY = BigInt(b.p1.y)
+      rx = BigInt(a.p2.x) - ax
+      ry = BigInt(a.p2.y) - ay
+      sx = BigInt(b.p2.x) - bx
+      sy = BigInt(b.p2.y) - bY
+      det = cross(rx, ry, sx, sy)
+      if det isnt BigInt(0)
+        t = cross(bx - ax, bY - ay, sx, sy)
+        u = cross(bx - ax, bY - ay, rx, ry)
+        if det < BigInt(0)
+          det = -det
+          t = -t
+          u = -u
+        return BigInt(0) <= t <= det and BigInt(0) <= u <= det
+      return false unless cross(bx - ax, bY - ay, rx, ry) is BigInt(0)
+      return false unless cross(bx - ax, bY - ay, sx, sy) is BigInt(0)
+      a.boundingBox().intersects(b.boundingBox())
+
+    count = 0
+    n = 2 ** 30
+    for shift in [0, -(2 ** 42), 2 ** 42]
+      points = [[0, 0], [1, 1], [n, n - 1], [n - 1, n - 2], [0, n], [n, 0], [n - 2, n - 3]]
+      points = (new Point(x + shift, y + shift) for [x, y] in points)
+      segments = []
+      for a in points
+        for b in points
+          segments.push new LineSegment(a, b)
+      for first in segments
+        for second in segments
+          assert.strictEqual first.intersects(second), exact(first, second)
+          count++
+    assert.strictEqual count, 7203
+    console.log "    Verified #{count} independent exact parametric segment comparisons"
