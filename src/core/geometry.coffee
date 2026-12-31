@@ -199,8 +199,16 @@ class LineSegment
     )
 
   distanceToPoint: (pt) ->
-    closest = @closestPointTo(pt)
-    closest.dist(pt)
+    # The public closest point is rounded to integer nanometers, but
+    # a clearance measurement must use the continuous segment projection.
+    dx = @dx()
+    dy = @dy()
+    px = pt.x - @p1.x
+    py = pt.y - @p1.y
+    segLenSq = dx * dx + dy * dy
+    return Math.hypot(px, py) if segLenSq < 1e-9
+    t = Math.max(0.0, Math.min(1.0, (px * dx + py * dy) / segLenSq))
+    Math.hypot(px - t * dx, py - t * dy)
 
   # Closed segments intersect at proper crossings, endpoint contacts and
   # collinear overlaps. A point segment is a valid degenerate closed segment.

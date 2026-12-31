@@ -88,6 +88,19 @@ describe 'LineSegment & Geometric Distance', ->
     assert.strictEqual closestBeyond.x, 100
     assert.strictEqual closestBeyond.y, 0
 
+  it 'measures continuous distance without rounding the projected point', ->
+    base = new LineSegment(new Point(0, 0), new Point(1, 1))
+    reverse = new LineSegment(base.p2, base.p1)
+    for seg in [base, reverse]
+      for pt in [new Point(1, 0), new Point(0, 1)]
+        assert.ok Math.abs(seg.distanceToPoint(pt) - Math.SQRT1_2) < 1e-14
+      assert.strictEqual seg.distanceToPoint(new Point(-1, 0)), 1
+      assert.strictEqual seg.distanceToPoint(new Point(2, 1)), 1
+      assert.strictEqual seg.distanceToPoint(new Point(1, 1)), 0
+    assert.deepStrictEqual base.closestPointTo(new Point(1, 0)), new Point(1, 1)
+    pointSeg = new LineSegment(new Point(2, 3), new Point(2, 3))
+    assert.strictEqual pointSeg.distanceToPoint(new Point(5, 7)), 5
+
   it 'detects line segment intersections and calculates crossing points', ->
     s1 = new LineSegment(new Point(0, 50), new Point(100, 50))
     s2 = new LineSegment(new Point(50, 0), new Point(50, 100))
